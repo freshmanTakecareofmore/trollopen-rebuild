@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'app/**'
+      - '.github/workflows/**'
 jobs:
   build:
     runs-on: macos-15
