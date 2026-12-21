@@ -1,0 +1,36 @@
+name: Build unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'app/**'
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          set -e
+          LATEST=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          echo "Using $LATEST"
+          sudo xcode-select -s "$LATEST/Contents/Developer"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        working-directory: app
+        run: xcodegen generate
+      - name: Build unsigned app
+        working-directory: app
+        run: xcodebuild -project TrollOpenRebuild.xcodeproj -scheme TrollOpenRebuild -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Package IPA
+        working-directory: app
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/TrollOpenRebuild.app Payload/
+          zip -qr TrollOpenRebuild-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrollOpenRebuild-unsigned-ipa
+          path: app/TrollOpenRebuild-unsigned.ipa
