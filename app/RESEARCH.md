@@ -10,13 +10,14 @@ Private `LSApplicationWorkspace` access is unavailable to ordinary App Store app
 
 | Original behavior | Rewrite location | Status |
 |---|---|---|
-| Floating/radial shortcuts and gesture | `HomeView`, `AppStore` | Basic in-app radial menu; cannot float above other apps |
+| Floating/radial shortcuts and gesture | `RadialMenu`, `HomeView`, `AppStore` | Implemented: center tap toggles, drag from center steers and highlights an entry, release to select, haptics + spring animation; cannot float above other apps |
 | Manage app list, search, reorder/delete | `HomeView`, `Models`, `AppStore` | Implemented; URLs are user supplied and app icons use SF Symbols |
 | Launch selected app | `AppStore.open` | Public URL opening; arbitrary installed apps may not be launchable |
 | Screenshot entry | `HomeView` | Guidance only; system-level screenshot capture is unavailable to a normal app |
 | OCR | `FeatureServices.recognize` | Implemented with Vision on a user-selected photo |
-| Translation | `FeatureServices.translatePlaceholder` | Placeholder, no external service |
+| Translation | `TranslationService` | Implemented with the free MyMemory public API (no key, network required, per-IP quota); not the original paid API |
 | Storage | `FeatureServices.storageSummary` | Available volume capacity estimate |
 | Local authorization | `LicenseService` | Demo checksum only; not cryptographic authorization and contains no real key |
+| App icon / accent color | `Assets.xcassets` | Generated 1024×1024 icon, no original artwork reused |
 
 No Xcode build was run on this Windows host. Swift and workflow syntax were reviewed by inspection only.

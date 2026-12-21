@@ -20,9 +20,9 @@ struct HomeView: View {
 
     var body: some View {
         NavigationView {
-            VStack(spacing: 16) {
+            VStack(spacing: 12) {
                 searchField
-                dial
+                menu
                 addBar
                 lists
             }
@@ -49,47 +49,12 @@ struct HomeView: View {
             .padding(.horizontal)
     }
 
-    private var dial: some View {
-        ZStack {
-            Circle()
-                .fill(Color.blue.opacity(0.1))
-                .frame(width: 110, height: 110)
-            Button(action: toggleMenu) {
-                Image(systemName: "circle.grid.3x3.fill")
-                    .font(.largeTitle)
-                    .frame(width: 70, height: 70)
-            }
-            if store.menuOpen {
-                ForEach(Array(filtered.enumerated()), id: \.element.id) { index, item in
-                    dialButton(item: item, index: index, total: filtered.count)
-                }
-            }
-        }
-        .frame(height: 300)
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 18).onEnded { _ in toggleMenu() })
-    }
-
-    private func toggleMenu() {
-        withAnimation { store.menuOpen.toggle() }
-    }
-
-    private func dialButton(item: AppShortcut, index: Int, total: Int) -> some View {
-        let angle: Double = Double(index) / Double(max(total, 1)) * 2 * Double.pi - Double.pi / 2
-        return Button(action: { open(item) }) {
-            VStack {
-                Image(systemName: item.symbol)
-                Text(item.name).font(.caption)
-            }
-            .frame(width: 76, height: 54)
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
-        }
-        .offset(x: cos(angle) * 125, y: sin(angle) * 125)
-    }
-
-    private func open(_ item: AppShortcut) {
-        store.open(item)
-        store.menuOpen = false
+    private var menu: some View {
+        RadialMenu(
+            isOpen: $store.menuOpen,
+            items: filtered,
+            onSelect: { item in store.open(item) }
+        )
     }
 
     private var addBar: some View {
@@ -100,6 +65,7 @@ struct HomeView: View {
                 .textFieldStyle(.roundedBorder)
             Button("添加", action: addShortcut)
         }
+        .padding(.horizontal)
     }
 
     private func addShortcut() {
@@ -143,6 +109,11 @@ struct FeatureSheet: View {
     @Binding var identity: String
     @Binding var code: String
     let dismiss: () -> Void
+
+    @State private var sourceLanguage = TranslationLanguage.all[1]
+    @State private var targetLanguage = TranslationLanguage.all[0]
+    @State private var isTranslating = false
+    private let translationService = TranslationService()
 
     var body: some View {
         NavigationView {
@@ -206,9 +177,68 @@ struct FeatureSheet: View {
 
     private var translateContent: some View {
         VStack(spacing: 10) {
-            TextField("输入文字", text: $result, axis: .vertical)
-            Button("生成占位结果") {
-                result = FeatureServices.translatePlaceholder(result)
+            HStack(spacing: 8) {
+                Picker("源语言", selection: $sourceLanguage) {
+                    ForEach(TranslationLanguage.all) { language in
+                        Text(language.title).tag(language)
+                    }
+                }
+                .pickerStyle(.menu)
+                Button(action: swapLanguages) {
+                    Image(systemName: "arrow.left.arrow.right")
+                }
+                .buttonStyle(.borderless)
+                Picker("目标语言", selection: $targetLanguage) {
+                    ForEach(TranslationLanguage.all) { language in
+                        Text(language.title).tag(language)
+                    }
+                }
+                .pickerStyle(.menu)
+            }
+            TextField("输入要翻译的文字…", text: $result, axis: .vertical)
+                .lineLimit(3...6)
+                .textFieldStyle(.roundedBorder)
+            Button(action: runTranslation) {
+                HStack(spacing: 6) {
+                    if isTranslating {
+                        ProgressView().controlSize(.small)
+                    }
+                    Text(isTranslating ? "翻译中…" : "翻译")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(isTranslating || result.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
+
+    private func swapLanguages() {
+        let old = sourceLanguage
+        sourceLanguage = targetLanguage
+        targetLanguage = old
+    }
+
+    private func runTranslation() {
+        let text = result
+        let source = sourceLanguage
+        let target = targetLanguage
+        guard source.id != target.id else {
+            result = "源语言和目标语言相同"
+            return
+        }
+        isTranslating = true
+        Task {
+            do {
+                let translated = try await translationService.translate(text, from: source.id, to: target.id)
+                await MainActor.run {
+                    result = translated
+                    isTranslating = false
+                }
+            } catch {
+                await MainActor.run {
+                    result = "翻译失败：\(error.localizedDescription)"
+                    isTranslating = false
+                }
             }
         }
     }
