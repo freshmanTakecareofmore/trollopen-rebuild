@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 final class AppStore: ObservableObject {
     @Published var shortcuts: [AppShortcut] = [] { didSet { save() } }
