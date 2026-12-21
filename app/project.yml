@@ -10,10 +10,9 @@ targets:
     platform: iOS
     sources:
       - path: Sources
-    info:
-      path: Info.plist
     settings:
       base:
+        INFOPLIST_FILE: Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: com.example.trollopen
         PRODUCT_NAME: TrollOpenRebuild
         TARGETED_DEVICE_FAMILY: "1,2"

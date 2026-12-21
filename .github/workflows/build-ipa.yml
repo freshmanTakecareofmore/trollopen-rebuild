@@ -24,7 +24,9 @@ jobs:
         run: xcodegen generate
       - name: Build unsigned app
         working-directory: app
-        run: xcodebuild -project TrollOpenRebuild.xcodeproj -scheme TrollOpenRebuild -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+        run: |
+          set -o pipefail
+          xcodebuild -project TrollOpenRebuild.xcodeproj -scheme TrollOpenRebuild -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee build.log
       - name: Package IPA
         working-directory: app
         run: |
@@ -35,3 +37,9 @@ jobs:
         with:
           name: TrollOpenRebuild-unsigned-ipa
           path: app/TrollOpenRebuild-unsigned.ipa
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: app/build.log
