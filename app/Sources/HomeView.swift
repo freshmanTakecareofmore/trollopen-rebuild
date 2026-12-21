@@ -42,7 +42,7 @@ struct HomeView: View {
             switch feature {
             case .screenshot: Text("截图由系统截图快捷键完成；可从照片中选择图片供 OCR 使用。")
             case .ocr:
-                PhotosPicker("选择图片", selection: $photo, matching: .images).onChange(of: photo) { item in Task { if let loaded = try? await item?.loadTransferable(type: Data.self), let data = loaded, let ui = UIImage(data: data) { image = ui; FeatureServices.recognize(ui) { result = $0 } } } }
+                PhotosPicker("选择图片", selection: $photo, matching: .images).onChange(of: photo) { item in Task { if let data = try? await item?.loadTransferable(type: Data.self), let ui = UIImage(data: data) { image = ui; FeatureServices.recognize(ui) { result = $0 } } } }
                 if let image { Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 180) }
             case .translate: TextField("输入文字", text: $result, axis: .vertical); Button("生成占位结果") { result = FeatureServices.translatePlaceholder(result) }
             case .storage: Text(FeatureServices.storageSummary)
